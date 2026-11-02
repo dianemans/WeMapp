@@ -1,0 +1,4 @@
+R: Here is my Claude Design project: [project name]. Here is my brand: [logo files, colours, fonts, live site URL].
+I: Write a brand handoff brief for a vector design tool. Return one markdown file with: the brand name and website address; the logo files to upload, and which one is for light and which for dark; every colour as a hex code with its job; the headline font and the body font, each with weights and a free source; the voice in three words plus two example lines; five things the brand never does; the first design to make ([a LinkedIn post]) with its exact headline and body copy; the sizes I need, one per line.
+S: Use only what exists in my project. If something is missing, write MISSING. Never invent it. Hex codes only. Fonts by exact name. Copy exactly as final text. Keep the brief to one page.
+E: Check every item against my files and list what is MISSING. Then write one paragraph I can paste as the design prompt.

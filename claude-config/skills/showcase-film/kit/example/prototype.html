@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Demo prototype</title>
+<!-- A tiny stand-in prototype, so the film pipeline can be tried before pointing it at real work.
+     Everything a filmable prototype needs: every state from URL params (look, bill, elev, tone, mode),
+     an intro that window.__demo.replay() restarts, a tappable button (.pay) and a draggable track (.track). -->
+<style>
+  :root { --bg:#f6f6f6; --card:#fff; --ink:#1d1d1d; --dim:#7a7a7a; --line:#e6e6e6; --a:#3b6cf6; --b:#f2994a; --c:#27ae60; }
+  .dark { --bg:#0e0e0e; --card:#1c1c1c; --ink:#f2f2f2; --dim:#9a9a9a; --line:#2a2a2a; }
+  .mono { --a:#1d1d1d; --b:#6b6b6b; --c:#a8a8a8; } .dark.mono { --a:#f2f2f2; --b:#9a9a9a; --c:#5a5a5a; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; gap:40px; background:#ddd; font-family:-apple-system, "Helvetica Neue", sans-serif; }
+  .controls { width:180px; font-size:13px; line-height:1.8; color:#444; }
+  /* the screen of an iPhone Pro (402 × 874); the film draws the phone around it */
+  .phone { width:402px; height:874px; border-radius:62px; background:var(--bg); color:var(--ink); position:relative; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.2); }
+  .bar { height:54px; display:flex; justify-content:space-between; align-items:center; padding:10px 34px 0 52px; box-sizing:border-box; font-size:16px; font-weight:600; }
+  .bar .icons { display:flex; align-items:center; gap:5px; }
+  .home-ind { position:absolute; bottom:8px; left:50%; width:139px; height:5px; border-radius:3px; background:var(--ink); transform:translateX(-50%); }
+  .bill { margin:8px 16px 0; padding:16px 18px; border-radius:22px; background:var(--a); color:#fff; display:flex; justify-content:space-between; align-items:center;
+    max-height:80px; transition:max-height .5s cubic-bezier(.32,.72,0,1), opacity .3s, margin .5s cubic-bezier(.32,.72,0,1), padding .5s cubic-bezier(.32,.72,0,1); }
+  .bill.gone { max-height:0; opacity:0; margin-top:0; padding-top:0; padding-bottom:0; }
+  .bill b { display:block; font-size:17px; } .bill small { opacity:.8; }
+  .pay { border:0; border-radius:999px; background:#fff; color:#1d1d1d; font:600 15px inherit; padding:10px 18px; font-family:inherit; }
+  h1 { font-size:28px; margin:22px 24px 12px; letter-spacing:-.02em; }
+  .card { margin:0 16px; padding:20px; border-radius:24px; background:var(--card); }
+  .raised .card { box-shadow:0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.05); } .flat .card { box-shadow:none; border:1px solid var(--line); } .tint .card { background:color-mix(in srgb, var(--a) 8%, var(--card)); }
+  .big { font-size:56px; font-weight:700; letter-spacing:-.03em; } .big span { font-size:20px; color:var(--dim); font-weight:500; }
+  .dim { color:var(--dim); font-size:14px; }
+  /* look: ring */
+  .ring svg { display:block; margin:6px auto 0; } .ring .row { display:flex; justify-content:space-around; margin-top:14px; text-align:center; } .ring .row b { font-size:22px; display:block; }
+  /* look: cards */
+  .track { display:flex; gap:12px; padding:0 16px; touch-action:none; will-change:transform; }
+  .tile { flex:none; width:300px; height:300px; border-radius:28px; color:#fff; padding:24px; box-sizing:border-box; display:flex; flex-direction:column; justify-content:flex-end; animation:rise .8s cubic-bezier(.19,1,.22,1) both; }
+  .tile:nth-child(2) { animation-delay:.08s; } .tile:nth-child(3) { animation-delay:.16s; }
+  @keyframes rise { from { transform:translateY(40px); opacity:0; } }
+  /* look: bars */
+  .bars .b { margin:14px 0 4px; display:flex; justify-content:space-between; font-weight:600; } .bars .t { height:12px; border-radius:999px; background:var(--line); overflow:hidden; } .bars .f { height:100%; border-radius:999px; }
+  .more { display:flex; gap:12px; margin:16px; } .more div { flex:1; height:96px; border-radius:22px; background:var(--card); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="controls">Controls panel<br>(hidden while filming)<br><br>?look=ring|cards|bars<br>&amp;bill=due<br>&amp;elev=raised|flat|tint<br>&amp;tone=mono<br>&amp;mode=dark</div>
+<div class="phone">
+  <div class="bar"><span>9:41</span><span class="icons" aria-hidden="true">
+    <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.3c2.3 0 4.4.9 6 2.4l1.1-1.2A10.2 10.2 0 0 0 8 .7 10.2 10.2 0 0 0 .9 3.5L2 4.7a8.6 8.6 0 0 1 6-2.4zm0 3.3c1.4 0 2.7.5 3.7 1.4l1.1-1.2A7 7 0 0 0 8 4a7 7 0 0 0-4.8 1.8L4.3 7c1-.9 2.3-1.4 3.7-1.4zM8 9l2-2a3 3 0 0 0-4 0z"/></svg>
+    <svg width="27" height="13" viewBox="0 0 27 13" fill="none"><rect x=".5" y=".5" width="23" height="12" rx="3.5" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="currentColor" opacity=".4"/></svg>
+  </span></div>
+  <div class="bill" hidden><div><b>Bill due · $48</b><small>Pay before the 28th</small></div><button class="pay">Pay</button></div>
+  <h1>Your plan</h1>
+  <div class="view ring card" hidden>
+    <svg width="220" height="130" viewBox="0 0 220 130"><path d="M20 120 A90 90 0 0 1 200 120" fill="none" stroke="var(--line)" stroke-width="16" stroke-linecap="round"/>
+      <path class="arc" d="M20 120 A90 90 0 0 1 200 120" fill="none" stroke="var(--a)" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg>
+    <div class="big" style="text-align:center;margin-top:-58px"><i class="n">0</i><span> GB</span></div>
+    <div class="row"><div><b>37</b><span class="dim">min</span></div><div><b>129</b><span class="dim">SMS</span></div><div><b>$48</b><span class="dim">balance</span></div></div>
+  </div>
+  <div class="view cards" hidden><div class="track">
+    <div class="tile" style="background:var(--a)"><div class="big" style="color:#fff">19<span style="color:#fff"> GB</span></div>Internet left</div>
+    <div class="tile" style="background:var(--b)"><div class="big" style="color:#fff">37<span style="color:#fff"> min</span></div>Calls left</div>
+    <div class="tile" style="background:var(--c)"><div class="big" style="color:#fff">129<span style="color:#fff"> SMS</span></div>Messages left</div>
+  </div></div>
+  <div class="view bars card" hidden>
+    <div class="b"><span>Internet</span><span>19 / 25 GB</span></div><div class="t"><div class="f" style="background:var(--a)" data-v=".76"></div></div>
+    <div class="b"><span>Calls</span><span>37 / 250 min</span></div><div class="t"><div class="f" style="background:var(--b)" data-v=".15"></div></div>
+    <div class="b"><span>SMS</span><span>129 / 500</span></div><div class="t"><div class="f" style="background:var(--c)" data-v=".26"></div></div>
+  </div>
+  <div class="more"><div></div><div></div><div></div></div>
+  <div class="home-ind"></div>
+</div>
+<script>
+const q = new URLSearchParams(location.search), phone = document.querySelector('.phone');
+const look = q.get('look') || 'ring';
+phone.classList.add(q.get('elev') || 'raised'); if (q.get('tone') === 'mono') phone.classList.add('mono'); if (q.get('mode') === 'dark') phone.classList.add('dark');
+document.querySelector('.view.' + look).hidden = false;
+const bill = document.querySelector('.bill'); if (q.get('bill') === 'due') bill.hidden = false;
+document.querySelector('.pay').onclick = () => bill.classList.add('gone');
+
+// the intro: the gauge or bars fill on rAF, with an ease-out; replay() restarts it (and the CSS entrances)
+const ease = p => 1 - Math.pow(1 - p, 4);
+function intro() {
+  const t0 = performance.now();
+  const tick = now => { const p = Math.min(1, (now - t0) / 1200), e = ease(p);
+    const arc = document.querySelector('.arc'); if (arc) arc.style.strokeDashoffset = 100 - 76 * e;
+    const n = document.querySelector('.n'); if (n) n.textContent = Math.round(19 * e);
+    document.querySelectorAll('.f').forEach(f => f.style.width = (f.dataset.v * 100 * e) + '%');
+    if (p < 1) requestAnimationFrame(tick); };
+  tick(t0); // reset right away: the recorder captures the next frame before any rAF runs
+}
+window.__demo = { replay() { document.getAnimations().forEach(a => { a.currentTime = 0; a.play(); }); intro(); } };
+intro();
+
+// the cards: drag with the finger, then spring to the nearest card
+const track = document.querySelector('.track');
+let x = 0, v = 0, start = null, last = 0, target = 0;
+track.addEventListener('pointerdown', e => { start = [e.clientX, x]; last = e.clientX; });
+addEventListener('pointermove', e => { if (!start) return; x = start[1] + e.clientX - start[0]; v = e.clientX - last; last = e.clientX; track.style.transform = `translateX(${x}px)`; });
+addEventListener('pointerup', () => { if (!start) return; start = null;
+  target = Math.max(-2, Math.min(0, Math.round((x + v * 6) / 312))) * 312;
+  const spring = () => { const a = (target - x) * 0.12 - v * 0.0; v = v * 0.72 + a; x += v; track.style.transform = `translateX(${x}px)`;
+    if (Math.abs(target - x) > 0.3 || Math.abs(v) > 0.3) requestAnimationFrame(spring); else { x = target; track.style.transform = `translateX(${x}px)`; } };
+  v = 0; requestAnimationFrame(spring); });
+</script>
+</body>
+</html>

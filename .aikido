@@ -1,0 +1,5 @@
+# claude-config is a verbatim copy of locally installed Claude Code skills and agents, kept for
+# backup only. Its findings belong to the upstream skills, not to WeMapp; see claude-config/README.md.
+exclude:
+  paths:
+    - claude-config
